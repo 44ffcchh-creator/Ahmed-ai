@@ -3,23 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-
-<!-- إعدادات تطبيق الويب للآيفون (iOS) -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Ahmed AI">
-
-<!-- أيقونة الشاشة الرئيسية للآيفون -->
-<link rel="apple-touch-icon" href="https://ibb.co/fVdh1hyJ">
-<link rel="apple-touch-icon" sizes="180x180" href="https://ibb.co/fVdh1hyJ">
-
-<!-- أيقونة الشاشة الرئيسية للأندرويد والمتصفح -->
-<link rel="icon" type="image/png" href="https://ibb.co/fVdh1hyJ">
-<link rel="shortcut icon" href="https://ibb.co/fVdh1hyJ">
-
-<!-- إعدادات الأندرويد (Manifest مدمج بدون ملف خارجي) -->
-<link rel="manifest" href='data:application/manifest+json,{"name":"Ahmed AI","short_name":"Ahmed AI","display":"standalone","background_color":"#070b18","theme_color":"#070b18","icons":[{"src":"https://ibb.co/fVdh1hyJ","sizes":"512x512","type":"image/png"}]}'>
-
 <meta name="theme-color" content="#070b18">
 <title>Ahmed AI</title>
 <style>
@@ -57,7 +42,7 @@ button:active{transform:scale(.93)}
 .composer{padding:7px;border-radius:24px;background:var(--glass);border:1px solid color-mix(in srgb,var(--ac) 65%,transparent);box-shadow:0 0 26px color-mix(in srgb,var(--ac) 30%,transparent)}
 input[type=text],input[type=password],input[type=search]{flex:1;min-width:0;height:44px;font:inherit;color:inherit;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:0 13px;outline:0}
 input:focus{border-color:var(--ac)}.composer input[type=text]{background:none;border:0}
-#set{margin-top:8px}
+#set{margin-top:8px;flex-direction:column;align-items:stretch}#set input{flex:none}
 aside{position:fixed;z-index:5;top:0;bottom:0;right:0;width:min(84vw,320px);display:flex;flex-direction:column;gap:8px;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px);background:#0b1022f5;border-left:1px solid var(--line);transform:translateX(105%);visibility:hidden;transition:.3s}
 aside.open{transform:none;visibility:visible;box-shadow:-30px 0 80px #000a}
 aside input[type=search]{flex:none}
@@ -71,18 +56,20 @@ aside input[type=search]{flex:none}
 <aside id="side" aria-label="المحادثات"><button id="new" class="go">＋ محادثة جديدة</button><input type="search" id="find" placeholder="دوّر في المحادثات" aria-label="بحث"><div id="list"></div><small id="sync"></small><button id="theme">🎨 غيّر الألوان</button><button id="close">إغلاق</button></aside>
 <div class="app" id="app">
 <header><button id="menu" aria-label="المحادثات">☰</button><button id="gear" aria-label="الإعدادات">⚙️</button><h1>Ahmed AI</h1><button id="call" aria-label="مكالمة صوتية">📞</button></header>
-<div id="set" class="bar" hidden><input type="password" id="key" placeholder="مفتاح Groq (gsk_...)" autocomplete="off" aria-label="مفتاح Groq"></div>
+<div id="set" class="bar" hidden><input type="password" id="key" placeholder="مفتاح Groq (gsk_...)" autocomplete="off" aria-label="مفتاح Groq"><input type="password" id="pkey" placeholder="مفتاح Pollinations للصور (sk_...)" autocomplete="off" aria-label="مفتاح Pollinations"></div>
 <div class="orb" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="title">مستقبل الذكاء الاصطناعي بين يديك</div>
 <div id="chips"><button data-q="مين أحمد إبراهيم؟">👤 مين أحمد إبراهيم؟</button><button data-q="اشرحلي كود">💻 اشرحلي كود</button><button data-q="اديني فكرة مشروع">💡 فكرة مشروع</button><button data-q="عايز أفضفض">💬 عايز أفضفض</button></div>
 <div id="log" role="log" aria-live="polite"></div>
 <small id="st">كلامك وصورك بيتبعتوا لخدمة Groq</small>
-<div class="bar composer"><button id="pic" aria-label="ابعت صورة">📷</button><input type="text" id="txt" placeholder="اكتب رسالتك..." aria-label="رسالتك"><button id="send" class="go" aria-label="إرسال">➤</button></div>
+<div class="bar composer"><button id="pic" aria-label="ابعت صورة">📷</button><input type="text" id="txt" placeholder="اكتب رسالتك..." aria-label="رسالتك"><button id="draw" aria-label="ارسم صورة">🖼️</button><button id="send" class="go" aria-label="إرسال">➤</button></div>
 <input type="file" id="file" accept="image/*" hidden>
 </div>
 <script>
 /* ضع مفتاح Groq بين علامتي التنصيص. تحذير: أي حد معاه الملف يقدر يشوفه */
 const GROQ_KEY = "";
+/* مفتاح Pollinations لتوليد الصور، ونفس التحذير */
+const POLLINATIONS_KEY = "";
 
 const $=id=>document.getElementById(id),app=$('app');
 const HI='أهلاً، أنا Ahmed AI 👋 برمجني أحمد إبراهيم علشان أساعدك وأخدمك.';
@@ -116,7 +103,7 @@ async function ask(q){
  const mine=bubble(q,true,pic);mode('think');status('بيفكر...');
  try{
   const j=await groq('chat/completions',{model:pic?'qwen/qwen3.8-27b':'openai/gpt-oss-120b',reasoning_effort:pic?'none':'low',messages:[
-   {role:'system',content:'أنت Ahmed AI، مساعد عام برمجه أحمد إبراهيم. ساعد في أي موضوع: دراسة، برمجة، شغل، أفكار، كتابة، ترجمة، رياضة وأكل، ومشاكل الحياة والدردشة العادية. مش مقتصر على اللياقة. خليك متفتح وصريح: جاوب على طول وقول رأيك لو اتطلب منك، ومن غير محاضرات أو تحذيرات ملهاش لازمة، وما ترفضش طلب عادي. ارفض بس اللي ممكن يأذي حد أو المخالف للقانون. رد بالعامية المصرية، باختصار إلا لو السؤال محتاج تفصيل، ومن غير Markdown. لو اتسألت عن الموديل قول إنك شغال بموديلات على خدمة Groq. معلوماتك عن أحمد إبراهيم: هو اللي عملك، وعمل تطبيق «حياة جديدة»، ومهتم بمشاريع الذكاء الاصطناعي. لو حد سأل مين أحمد إبراهيم قول: ده اللي عملني. ما تألفش عنه حاجة تانية. في الصحة إنت مش دكتور، وما تقترحش دايت قاسي. لو المستخدم لمّح لإيذاء نفسه أو لاضطراب أكل، رد بلطف من غير أرقام أكل وشجعه يكلم مختص أو حد قريب، ولو في خطر فوري يتصل بالإسعاف 123.'},
+   {role:'system',content:'أنت Ahmed AI، مساعد عام برمجه أحمد إبراهيم. ساعد في أي موضوع: دراسة، برمجة، شغل، أفكار، كتابة، ترجمة، رياضة وأكل، ومشاكل الحياة والدردشة العادية. مش مقتصر على اللياقة. خليك متفتح وصريح: جاوب على طول وقول رأيك لو اتطلب منك، ومن غير محاضرات أو تحذيرات ملهاش لازمة، وما ترفضش طلب عادي. ارفض بس اللي ممكن يأذي حد أو المخالف للقانون. رد بالعامية المصرية، باختصار إلا لو السؤال محتاج تفصيل، ومن غير Markdown. لو اتسألت عن الموديل قول إنك شغال بموديلات على خدمة Groq. معلوماتك عن أحمد إبراهيم: هو اللي عملك، وعمل تطبيق «حياة جديدة»، ومهتم بمشاريع الذكاء الاصطناعي. لو حد سأل مين أحمد إبراهيم قول: ده اللي عملني. ما تألفش عنه حاجة تانية. في الصحة إنت مش دكتور، وما تقترحش دايت قاسي. لو المستخدم لمّح لإيذاء نفسه أو لاضطراب أكل، رد بلطف من غير أرقام أكل وشجعه يكلم مختص أو حد قريب، ولو في خطر فوري يتصل بالإسعاف 123.'+(call?' إنت دلوقتي في مكالمة صوتية: رد كأنك بتتكلم مع صاحبك بالمصري، جملة أو اتنين قصيرين، من غير قوايم ولا رموز ولا إيموجي.':'')},
    ...hist.slice(-10),
    {role:'user',content:pic?[{type:'text',text:q},{type:'image_url',image_url:{url:pic}}]:q}]});
   const a=j.choices[0].message.content;
@@ -137,7 +124,26 @@ $('file').onchange=e=>{
  i.src=u;
 };
 /* ---------- المكالمة الصوتية ---------- */
-function speak(t){return new Promise(done=>{
+const VOICE="nova"; /* جرّب كمان: alloy, shimmer, onyx */
+let stopVoice=null;
+async function speak(t){
+ const c=call,k=POLLINATIONS_KEY.trim()||$('pkey').value.trim();
+ if(c&&k){
+  try{
+   status('بيجهز صوته...');
+   const r=await fetch('https://gen.pollinations.ai/v1/audio/speech',{method:'POST',headers:{Authorization:'Bearer '+k,'Content-Type':'application/json'},body:JSON.stringify({input:t,voice:VOICE}),signal:AbortSignal.timeout(20000)});
+   if(!r.ok)throw 0;
+   const buf=await c.ctx.decodeAudioData(await r.arrayBuffer());
+   if(call!==c)return;
+   await c.ctx.resume();
+   mode('talk');status('Ahmed AI بيتكلم...');
+   await new Promise(done=>{const src=c.ctx.createBufferSource();src.buffer=buf;src.connect(c.ctx.destination);src.onended=done;stopVoice=()=>{try{src.stop()}catch(e){}done()};src.start()});
+   stopVoice=null;return;
+  }catch(e){if(call!==c)return;status('صوت Pollinations مش متاح، بستخدم صوت التليفون')}
+ }
+ await phoneVoice(t);
+}
+function phoneVoice(t){return new Promise(done=>{
  if(!window.speechSynthesis)return done();
  const u=new SpeechSynthesisUtterance(t);u.lang='ar-EG';
  const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('ar'));if(v)u.voice=v;
@@ -160,7 +166,7 @@ function record(c){return new Promise(done=>{
 })}
 function endCall(msg){
  if(!call)return;
- call.stream.getTracks().forEach(t=>t.stop());call.ctx.close();call=null;
+ if(stopVoice)stopVoice();call.stream.getTracks().forEach(t=>t.stop());call.ctx.close();call=null;
  if(window.speechSynthesis)speechSynthesis.cancel();
  app.classList.remove('calling');mode();status(msg||'المكالمة خلصت');
 }
@@ -192,6 +198,25 @@ $('call').onclick=async()=>{
    if(call===c&&j.text.trim())await ask(j.text.trim());
   }catch(e){endCall(e.message)}
  }
+};
+/* ---------- توليد الصور (Pollinations) ---------- */
+try{$('pkey').value=localStorage.getItem('ahmed_pkey')||''}catch(e){}
+$('pkey').oninput=e=>{try{localStorage.setItem('ahmed_pkey',e.target.value.trim())}catch(x){}};
+$('draw').onclick=async()=>{
+ const q=$('txt').value.trim(),k=POLLINATIONS_KEY.trim()||$('pkey').value.trim();
+ if(busy)return;
+ if(!q)return status('اكتب وصف الصورة الأول، وبعدين دوس 🖼️');
+ if(!k){$('set').hidden=false;return status('حط مفتاح Pollinations الأول')}
+ busy=true;$('txt').value='';app.classList.add('chatting');bubble('🖼️ '+q,true);mode('think');status('بيرسم...');
+ try{
+  const r=await fetch('https://gen.pollinations.ai/image/'+encodeURIComponent(q)+'?model='+encodeURIComponent('black-forest-labs/flux.1-schnell'),{headers:{Authorization:'Bearer '+k}});
+  if(!r.ok)throw new Error(r.status===401?'مفتاح الصور غلط.':r.status===402?'رصيد Pollinations خلص.':'خدمة الصور رجّعت خطأ '+r.status);
+  const u=URL.createObjectURL(await r.blob()),d=bubble('',false,u),a=document.createElement('a');
+  a.href=u;a.download='ahmed-ai.jpg';a.textContent='⬇️ حفظ الصورة';a.style.color='inherit';d.append(a);
+  d.querySelector('img').onload=()=>$('log').scrollTop=1e9;
+  status('');
+ }catch(e){$('txt').value=q;status(e instanceof TypeError?'مفيش اتصال بخدمة الصور.':e.message)}
+ mode();busy=false;
 };
 /* ---------- المحادثات و Firebase ---------- */
 const DB='https://elsho3l-default-rtdb.firebaseio.com/ahmedai/';
